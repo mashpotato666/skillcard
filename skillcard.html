@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SkillCard — 校園技能交換平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #07050F;
+    --surface:   #0E0B1A;
+    --card:      #120F20;
+    --border:    #1E1A30;
+    --borderHi:  #3A2F5C;
+    --purple:    #7C3AED;
+    --purpleHi:  #9D5CF6;
+    --purpleDim: #2D1B5E;
+    --white:     #F5F0FF;
+    --muted:     #7A6FA0;
+    --dimmed:    #3D3458;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Syne', 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--purpleDim); border-radius: 2px; }
+  input, textarea, select { font-family: inherit; }
+  input::placeholder, textarea::placeholder { color: var(--dimmed); }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ── GLOW ORBS ── */
+  .orb {
+    position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+    filter: blur(60px); opacity: 0.12;
+  }
+  .orb1 { width: 500px; height: 500px; top: -100px; left: -100px; background: radial-gradient(circle, var(--purple), transparent 70%); }
+  .orb2 { width: 400px; height: 400px; bottom: 10%; right: -100px; background: radial-gradient(circle, var(--purpleHi), transparent 70%); }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(7,5,15,0.85);
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto;
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { display: flex; align-items: baseline; gap: 1px; }
+  .logo-main { font-size: 20px; font-weight: 800; color: var(--white); letter-spacing: -0.03em; }
+  .logo-accent { font-size: 20px; font-weight: 800; color: var(--purpleHi); letter-spacing: -0.03em; }
+  .logo-badge { margin-left: 8px; font-size: 9px; color: var(--dimmed); letter-spacing: 0.14em; font-weight: 700; }
+  .btn-primary {
+    padding: 9px 20px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, var(--purple), var(--purpleHi));
+    color: #fff; font-weight: 700; font-size: 13px;
+    box-shadow: 0 2px 20px rgba(124,58,237,0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 28px rgba(124,58,237,0.5); }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px 6px 8px; border-radius: 99px;
+    background: var(--surface); border: 1px solid var(--borderHi);
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .user-pill:hover { border-color: var(--purpleHi); }
+
+  /* ── HERO ── */
+  .hero {
+    max-width: 1100px; margin: 0 auto;
+    padding: 60px 24px 40px;
+    position: relative; z-index: 1;
+  }
+  .hero-label {
+    font-size: 10px; letter-spacing: 0.2em; color: var(--dimmed);
+    font-weight: 700; text-transform: uppercase; margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: clamp(34px, 6vw, 58px); font-weight: 800;
+    line-height: 1.06; letter-spacing: -0.04em; margin-bottom: 14px;
+  }
+  .hero-grad {
+    background: linear-gradient(135deg, var(--purple), var(--purpleHi));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p { font-size: 15px; color: var(--muted); max-width: 400px; line-height: 1.7; }
+  .stats { display: flex; gap: 28px; margin-top: 32px; flex-wrap: wrap; }
+  .stat-num { font-size: 22px; font-weight: 800; color: var(--purpleHi); }
+  .stat-label { font-size: 12px; color: var(--dimmed); margin-left: 6px; }
+
+  /* ── SEARCH & FILTER ── */
+  .controls {
+    max-width: 1100px; margin: 0 auto;
+    padding: 0 24px 32px;
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    position: relative; z-index: 1;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 300px; }
+  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+  .search-wrap input {
+    width: 100%; padding: 10px 12px 10px 36px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--white); font-size: 13px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--purple); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    border: none; background: var(--surface); color: var(--muted);
+    transition: all 0.2s;
+  }
+  .pill:hover { color: var(--white); }
+  .pill.active {
+    background: linear-gradient(135deg, var(--purple), var(--purpleHi));
+    color: #fff; box-shadow: 0 2px 14px rgba(124,58,237,0.35);
+  }
+
+  /* ── GRID ── */
+  .grid-wrap {
+    max-width: 1100px; margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative; z-index: 1;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .empty {
+    text-align: center; padding: 80px 0; color: var(--dimmed);
+    font-size: 15px; grid-column: 1/-1;
+  }
+  .grid-count { text-align: center; margin-top: 32px; font-size: 12px; color: var(--dimmed); }
+
+  /* ── SKILL CARD ── */
+  .skill-card {
+    border-radius: 16px; overflow: hidden; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border);
+    transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    animation: fadeUp 0.45s ease forwards; opacity: 0;
+  }
+  .skill-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--borderHi);
+    box-shadow: 0 8px 32px rgba(124,58,237,0.2);
+  }
+  .skill-card:hover .card-img { transform: scale(1.06); }
+  .card-thumb {
+    position: relative; aspect-ratio: 16/9; overflow: hidden;
+  }
+  .card-img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .card-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(7,5,15,0.82) 0%, transparent 60%);
+  }
+  .card-body { padding: 14px 14px 16px; }
+  .card-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .card-name { font-size: 11px; color: var(--muted); }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--white); margin-bottom: 6px; line-height: 1.3; }
+  .card-desc {
+    font-size: 12px; color: var(--muted); margin-bottom: 10px;
+    line-height: 1.55; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; }
+  .card-tags { display: flex; gap: 4px; }
+  .tag-sm {
+    font-size: 10px; padding: 2px 8px; border-radius: 99px;
+    background: var(--surface); color: var(--dimmed);
+  }
+  .card-price { font-size: 12px; font-weight: 700; color: var(--purpleHi); }
+
+  /* category badge */
+  .cat-badge {
+    position: absolute; top: 10px; left: 10px;
+    font-size: 10px; font-weight: 700; padding: 3px 9px;
+    border-radius: 99px; letter-spacing: 0.06em;
+    backdrop-filter: blur(8px);
+  }
+
+  /* ── AVATAR ── */
+  .avatar {
+    border-radius: 50%; overflow: hidden; flex-shrink: 0;
+    border: 1.5px solid var(--borderHi);
+    background: var(--purpleDim);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: var(--purpleHi);
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    background: rgba(7,5,15,0.9); backdrop-filter: blur(10px);
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-box {
+    position: relative; width: 100%; max-width: 640px;
+    max-height: 92vh; overflow-y: auto;
+    border-radius: 20px; background: var(--surface);
+    border: 1px solid var(--borderHi);
+    box-shadow: 0 0 60px rgba(124,58,237,0.25);
+    animation: slideUp 0.25s ease;
+  }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px; z-index: 10;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: none; background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    color: #aaa; font-size: 16px; transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.14); }
+  .modal-carousel { position: relative; aspect-ratio: 16/9; overflow: hidden; }
+  .modal-carousel img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0; transition: opacity 0.5s;
+  }
+  .modal-carousel img.active { opacity: 1; }
+  .carousel-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(7,5,15,0.75) 0%, transparent 55%);
+  }
+  .carousel-dots {
+    position: absolute; bottom: 12px; left: 50%;
+    transform: translateX(-50%); display: flex; gap: 6px;
+  }
+  .dot {
+    height: 6px; border-radius: 3px; border: none;
+    background: rgba(255,255,255,0.25); transition: all 0.3s; cursor: pointer;
+  }
+  .dot.active { background: var(--purpleHi); width: 20px !important; }
+  .modal-body { padding: 24px 24px 28px; }
+  .modal-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .modal-title { font-size: 20px; font-weight: 700; color: var(--white); line-height: 1.2; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tag-cat {
+    font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 600;
+  }
+  .tag-normal {
+    font-size: 11px; padding: 3px 10px; border-radius: 99px;
+    background: rgba(45,27,94,0.3); color: var(--dimmed); border: 1px solid var(--border);
+  }
+  .modal-desc { font-size: 14px; line-height: 1.7; color: #C5BADF; margin-bottom: 16px; }
+  .about-box {
+    background: var(--card); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--border);
+  }
+  .about-label { font-size: 11px; color: var(--dimmed); margin-bottom: 6px; letter-spacing: 0.08em; font-weight: 600; }
+  .about-text { font-size: 13px; line-height: 1.65; color: var(--muted); }
+  .ai-btn {
+    width: 100%; padding: 10px; border-radius: 12px; margin-bottom: 12px;
+    border: 1px solid var(--borderHi);
+    background: linear-gradient(135deg, var(--purpleDim), #1A0F35);
+    color: var(--purpleHi); font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .ai-btn:hover { box-shadow: 0 0 20px rgba(124,58,237,0.25); }
+  .ai-btn:disabled { background: var(--card); color: var(--dimmed); }
+  .ai-result {
+    background: #0A0718; border: 1px solid var(--borderHi);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .ai-result-label { font-size: 11px; color: var(--purpleHi); margin-bottom: 6px; font-weight: 600; }
+  .ai-result-text { font-size: 13px; line-height: 1.7; color: #BDB5E0; }
+  .cta-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .btn-consult {
+    flex: 1; padding: 12px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--purple), var(--purpleHi));
+    color: #fff; font-weight: 700; font-size: 14px;
+    box-shadow: 0 4px 24px rgba(124,58,237,0.4);
+    transition: transform 0.15s;
+  }
+  .btn-consult:hover { transform: translateY(-1px); }
+  .btn-save {
+    padding: 12px 18px; border-radius: 12px;
+    background: var(--card); color: var(--muted);
+    border: 1px solid var(--border);
+    font-weight: 600; font-size: 13px; transition: all 0.2s;
+  }
+  .btn-save.saved { background: rgba(52,211,153,0.12); color: #34D399; border-color: #34D399; }
+  .price-row { display: flex; justify-content: space-between; align-items: center; }
+  .price-label { font-size: 12px; color: var(--dimmed); }
+  .price-val { font-size: 16px; font-weight: 700; color: var(--white); }
+
+  /* ── REGISTER MODAL ── */
+  .reg-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(7,5,15,0.93); backdrop-filter: blur(14px);
+    animation: fadeIn 0.2s ease;
+  }
+  .reg-box {
+    width: 100%; max-width: 460px; border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--borderHi);
+    box-shadow: 0 0 80px rgba(124,58,237,0.28);
+    overflow: hidden; animation: slideUp 0.25s ease;
+  }
+  .reg-progress { height: 3px; background: var(--card); }
+  .reg-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--purpleHi));
+    transition: width 0.4s ease;
+  }
+  .reg-inner { padding: 28px 28px 32px; }
+  .reg-back { background: none; border: none; color: var(--muted); font-size: 18px; padding: 0; line-height: 1; }
+  .reg-step { font-size: 11px; color: var(--dimmed); font-weight: 600; letter-spacing: 0.1em; }
+  .reg-title { font-size: 22px; font-weight: 700; color: var(--white); margin: 6px 0 4px; }
+  .reg-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; letter-spacing: 0.06em; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 11px 14px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--white); font-size: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--purple); }
+  .field input.err, .field select.err { border-color: #F87171; }
+  .field-err { font-size: 11px; color: #F87171; margin-top: 4px; }
+  .field select option { background: var(--card); }
+  .field textarea { resize: vertical; }
+  .reg-actions { display: flex; gap: 10px; }
+  .btn-back2 {
+    flex: 1; padding: 13px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-weight: 600; font-size: 14px;
+  }
+  .btn-next {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--purple), var(--purpleHi));
+    color: #fff; font-weight: 700; font-size: 15px;
+    box-shadow: 0 4px 24px rgba(124,58,237,0.4); margin-top: 4px;
+  }
+  .btn-submit {
+    flex: 2; padding: 13px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--purple), var(--purpleHi));
+    color: #fff; font-weight: 700; font-size: 14px;
+    box-shadow: 0 4px 24px rgba(124,58,237,0.35);
+  }
+
+  /* ── PROFILE PAGE ── */
+  #profile-page { display: none; min-height: 100vh; }
+  .profile-header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+    backdrop-filter: blur(16px); background: rgba(7,5,15,0.85);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .btn-back-prof { background: none; border: none; color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .btn-logout { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 12px; padding: 6px 12px; border-radius: 8px; }
+  .profile-wrap { max-width: 600px; margin: 0 auto; padding: 40px 24px 60px; }
+  .profile-card {
+    background: var(--surface); border: 1px solid var(--borderHi);
+    border-radius: 20px; padding: 28px;
+    box-shadow: 0 0 40px rgba(124,58,237,0.12);
+    margin-bottom: 20px; position: relative; overflow: hidden;
+  }
+  .profile-banner {
+    position: absolute; top: 0; left: 0; right: 0; height: 90px;
+    background: linear-gradient(135deg, var(--purpleDim), #0F0A1E);
+  }
+  .profile-top { position: relative; display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
+  .profile-name { font-size: 20px; font-weight: 700; color: var(--white); }
+  .profile-role { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .profile-school { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .profile-bio { font-size: 14px; line-height: 1.65; color: #BDB5E0; margin-bottom: 16px; }
+  .profile-meta { display: flex; gap: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .meta-key { font-size: 10px; color: var(--dimmed); margin-bottom: 3px; letter-spacing: 0.08em; font-weight: 600; }
+  .meta-val { font-size: 12px; color: var(--muted); }
+  .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-box { background: var(--surface); border-radius: 14px; padding: 18px 14px; text-align: center; border: 1px solid var(--border); }
+  .stat-box-num { font-size: 24px; font-weight: 700; color: var(--purpleHi); }
+  .stat-box-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .publish-cta {
+    background: linear-gradient(135deg, var(--purpleDim), #0F0A1E);
+    border: 1px solid var(--borderHi); border-radius: 16px;
+    padding: 22px 24px; display: flex; align-items: center;
+    justify-content: space-between; gap: 16px;
+  }
+  .publish-cta-title { font-size: 15px; font-weight: 700; color: var(--white); }
+  .publish-cta-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { animation: spin 0.8s linear infinite; display: inline-block; }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- ═══════════════ HOME PAGE ═══════════════ -->
+<div id="home-page">
+
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-main">Skill</span><span class="logo-accent">Card</span>
+        <span class="logo-badge">BETA</span>
+      </div>
+      <div id="header-right">
+        <button class="btn-primary" onclick="openReg()">加入平台</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <p class="hero-label">校園技能交換平台</p>
+    <h1>發現校園裡的<br/><span class="hero-grad">隱藏天才</span></h1>
+    <p>連結有才華的同學，以技能換技能，讓校園成為最真實的人才市場。</p>
+    <div class="stats">
+      <div><span class="stat-num">8</span><span class="stat-label">技能卡片</span></div>
+      <div><span class="stat-num" id="user-count">0</span><span class="stat-label">已註冊用戶</span></div>
+      <div><span class="stat-num">5</span><span class="stat-label">技能分類</span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <circle cx="11" cy="11" r="8" stroke="#3D3458" stroke-width="2"/>
+        <path d="m21 21-4.35-4.35" stroke="#3D3458" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <input type="text" id="search-input" placeholder="搜尋技能、名字或標籤…" oninput="renderGrid()"/>
+    </div>
+    <div class="pills" id="cat-pills"></div>
+  </div>
+
+  <div class="grid-wrap">
+    <div class="grid" id="skill-grid"></div>
+    <p class="grid-count" id="grid-count"></p>
+  </div>
+</div>
+
+<!-- ═══════════════ PROFILE PAGE ═══════════════ -->
+<div id="profile-page">
+  <div class="profile-header">
+    <button class="btn-back-prof" onclick="showHome()">← 返回</button>
+    <span style="font-size:14px;font-weight:600;color:var(--white)">個人頁面</span>
+    <button class="btn-logout" onclick="logout()">登出</button>
+  </div>
+  <div class="profile-wrap">
+    <div class="profile-card">
+      <div class="profile-banner"></div>
+      <div class="profile-top">
+        <div class="avatar" id="profile-avatar" style="width:72px;height:72px;font-size:28px;"></div>
+        <div style="padding-bottom:4px">
+          <div class="profile-name" id="profile-name"></div>
+          <div class="profile-role" id="profile-role"></div>
+        </div>
+      </div>
+      <div class="profile-school" id="profile-school"></div>
+      <div class="profile-bio" id="profile-bio"></div>
+      <div class="profile-meta">
+        <div><div class="meta-key">EMAIL</div><div class="meta-val" id="profile-email"></div></div>
+        <div><div class="meta-key">加入日期</div><div class="meta-val" id="profile-date"></div></div>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-box-num">0</div><div class="stat-box-label">已發布技能</div></div>
+      <div class="stat-box"><div class="stat-box-num">0</div><div class="stat-box-label">收藏名片</div></div>
+      <div class="stat-box"><div class="stat-box-num">0</div><div class="stat-box-label">完成諮詢</div></div>
+    </div>
+    <div class="publish-cta">
+      <div>
+        <div class="publish-cta-title">準備好發布你的技能了嗎？</div>
+        <div class="publish-cta-sub">讓校園裡的同學發現你的才華</div>
+      </div>
+      <button class="btn-primary">+ 發布技能</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SKILL MODAL ═══════════════ -->
+<div class="modal-overlay" id="skill-modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-carousel" id="modal-carousel">
+      <div class="carousel-overlay"></div>
+      <div class="carousel-dots" id="carousel-dots"></div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-header">
+        <div class="avatar" id="modal-avatar" style="width:44px;height:44px;font-size:18px;"></div>
+        <div>
+          <div class="modal-title" id="modal-title"></div>
+          <div class="modal-sub" id="modal-sub"></div>
+        </div>
+      </div>
+      <div class="tag-row" id="modal-tags"></div>
+      <div class="modal-desc" id="modal-desc"></div>
+      <div class="about-box">
+        <div class="about-label">關於我</div>
+        <div class="about-text" id="modal-about"></div>
+      </div>
+      <button class="ai-btn" id="ai-btn" onclick="runAI()">✦ AI 優化文案</button>
+      <div class="ai-result" id="ai-result" style="display:none">
+        <div class="ai-result-label">✦ AI 優化版本</div>
+        <div class="ai-result-text" id="ai-result-text"></div>
+      </div>
+      <div class="cta-row">
+        <button class="btn-consult">立即諮詢</button>
+        <button class="btn-save" id="save-btn" onclick="toggleSave()">收藏</button>
+      </div>
+      <div class="price-row">
+        <span class="price-label">收費方式</span>
+        <span class="price-val" id="modal-price"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ REGISTER MODAL ═══════════════ -->
+<div class="reg-overlay" id="reg-modal" style="display:none" onclick="if(event.target===this)closeReg()">
+  <div class="reg-box">
+    <div class="reg-progress"><div class="reg-bar" id="reg-bar" style="width:50%"></div></div>
+    <div class="reg-inner">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <button class="reg-back" onclick="regBack()">←</button>
+        <span class="reg-step" id="reg-step-label">步驟 1 / 2</span>
+      </div>
+      <div class="reg-title" id="reg-title">建立你的帳號</div>
+      <div class="reg-sub" id="reg-sub">加入 SkillCard，展示你的才華</div>
+
+      <!-- Step 1 -->
+      <div id="reg-step1">
+        <div class="field">
+          <label>姓名 *</label>
+          <input type="text" id="r-name" placeholder="你的名字"/>
+          <div class="field-err" id="err-name"></div>
+        </div>
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" id="r-email" placeholder="your@email.com"/>
+          <div class="field-err" id="err-email"></div>
+        </div>
+        <div class="field">
+          <label>學校 *</label>
+          <input type="text" id="r-school" placeholder="例：國立台灣大學"/>
+          <div class="field-err" id="err-school"></div>
+        </div>
+        <button class="btn-next" onclick="regNext()">下一步 →</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="reg-step2" style="display:none">
+        <div class="field">
+          <label>系所 *</label>
+          <input type="text" id="r-major" placeholder="例：資訊工程學系"/>
+          <div class="field-err" id="err-major"></div>
+        </div>
+        <div class="field">
+          <label>年級 *</label>
+          <select id="r-year">
+            <option value="">選擇年級</option>
+            <option>大一</option><option>大二</option><option>大三</option><option>大四</option>
+            <option>研一</option><option>研二</option><option>博士生</option>
+          </select>
+          <div class="field-err" id="err-year"></div>
+        </div>
+        <div class="field">
+          <label>自我介紹（選填）</label>
+          <textarea id="r-bio" rows="3" placeholder="簡短介紹你的背景和專長…"></textarea>
+        </div>
+        <div class="reg-actions">
+          <button class="btn-back2" onclick="regPrev()">← 上一步</button>
+          <button class="btn-submit" onclick="regSubmit()">完成註冊 ✦</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── DATA ── */
+const SKILLS = [
+  { id:"1", title:"合作社跑腿快遞", provider:"Liam Chou", major:"工業工程學系 · 大二",
+    avatar:"https://i.pravatar.cc/80?img=12",
+    images:["https://images.unsplash.com/photo-1580674285054-bed31e145f59?w=800&q=80","https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=800&q=80"],
+    description:"不想排隊？讓我替你跑合作社、超商或校內任何地方。飲料、便當、文具一次搞定，準時送達你手邊。",
+    about:"住宿生，熟悉校園各角落，騎車快狠準，已服務 150+ 筆訂單，好評率 99%。",
+    category:"生活", price:"NT$50 / 趟", tags:["跑腿","外送","合作社","省時"] },
+  { id:"2", title:"作業代寫・報告潤飾", provider:"Nina Wang", major:"中國文學系 · 大四",
+    avatar:"https://i.pravatar.cc/80?img=47",
+    images:["https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&q=80","https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=800&q=80"],
+    description:"學期報告、讀書心得、文學評論潤飾。提供原創文稿或現有作業深度修改，讓你的文字更有力道與邏輯。",
+    about:"GPA 3.95，多次獲書卷獎，擅長各類人文社科寫作，絕不使用 AI 生成，保證原創。",
+    category:"學術", price:"NT$300 / 千字", tags:["報告","寫作","潤稿","文學"] },
+  { id:"3", title:"情緒輔導・壓力疏導", provider:"Aria Tseng", major:"心理學系 · 研二",
+    avatar:"https://i.pravatar.cc/80?img=32",
+    images:["https://images.unsplash.com/photo-1544027993-37dbfe43562a?w=800&q=80","https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80"],
+    description:"期末崩潰？人際困境？讓受過專業訓練的心理所學姐陪你說話。非正式諮商，但給你真正被聽見的空間。",
+    about:"修習諮商心理學三年，實習於學校輔導中心，擅長認知行為取向，保密原則嚴格遵守。",
+    category:"諮詢", price:"NT$200 / 50分鐘", tags:["情緒","壓力","心理","陪伴"] },
+  { id:"4", title:"面試建議・職涯模擬", provider:"Felix Lin", major:"商學院 EMBA · 研一",
+    avatar:"https://i.pravatar.cc/80?img=68",
+    images:["https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&q=80","https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&q=80"],
+    description:"Google、麥肯錫、台積電面試都走過。提供一對一模擬面試、履歷健檢與 STAR 框架訓練，讓你在面試官面前脫穎而出。",
+    about:"曾任職四大顧問，現攻讀 EMBA，面試輔導超過 80 人，學員錄取率達 78%。",
+    category:"諮詢", price:"NT$900 / 次", tags:["面試","履歷","職涯","諮詢"] },
+  { id:"5", title:"電競遊戲指導・段位飛升", provider:"Zero Chen", major:"資訊管理學系 · 大三",
+    avatar:"https://i.pravatar.cc/80?img=15",
+    images:["https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80","https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&q=80"],
+    description:"英雄聯盟、Valorant、原神全精通。從基礎操作到高端對局意識，手把手帶你突破天花板，最快三週飆升一個段位。",
+    about:"英雄聯盟台服前 1% 玩家，Valorant 白金段，曾擔任校際電競隊教練，指導超過 40 位同學。",
+    category:"技術", price:"NT$350 / 小時", tags:["遊戲","電競","LoL","Valorant"] },
+  { id:"6", title:"Python 程式碼健檢診療室", provider:"Kevin Wu", major:"資訊工程學系 · 大四",
+    avatar:"https://i.pravatar.cc/80?img=53",
+    images:["https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&q=80","https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=800&q=80"],
+    description:"你的 Python 跑不動？Bug 找不到？一對一深度診療，從邏輯架構到效能優化，讓你的程式碼煥然一新。",
+    about:"LeetCode 解題超過 500 題，多次擔任系上程式設計課程助教，熟悉業界 Code Review 標準。",
+    category:"技術", price:"NT$500 / 小時", tags:["Python","除錯","演算法","輔導"] },
+  { id:"7", title:"校園 Clean Fit 人像攝影", provider:"Mia Chen", major:"視覺藝術學系 · 大三",
+    avatar:"https://i.pravatar.cc/80?img=44",
+    images:["https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=800&q=80","https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=800&q=80"],
+    description:"記錄你的校園 Clean Fit 瞬間：專業人像攝影與調色服務。每一個光影都是你風格的延伸。",
+    about:"長期專注人像攝影，曾獲校際攝影比賽首獎，作品被多家校園媒體刊載。",
+    category:"生活", price:"NT$800 / 小時", tags:["攝影","後製","人像","Clean Fit"] },
+  { id:"8", title:"八字命理 × 現代生涯諮詢", provider:"Ray Huang", major:"哲學系 · 大三",
+    avatar:"https://i.pravatar.cc/80?img=20",
+    images:["https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?w=800&q=80","https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80"],
+    description:"將東方命理學與現代心理學結合，透過八字分析性格優勢，協助制定科系、感情與職涯決策路線圖。",
+    about:"鑽研命理七年，融合 MBTI 與正向心理學，服務超過 200 位學生，好評率 97%。",
+    category:"諮詢", price:"NT$600 / 次", tags:["命理","生涯","心理","哲學"] },
+];
+
+const CATEGORIES = ["全部","技術","生活","學術","諮詢"];
+const CAT_META = {
+  技術:{ color:"#818CF8", bg:"rgba(129,140,248,0.12)" },
+  生活:{ color:"#34D399", bg:"rgba(52,211,153,0.12)" },
+  學術:{ color:"#F472B6", bg:"rgba(244,114,182,0.12)" },
+  諮詢:{ color:"#FBBF24", bg:"rgba(251,191,36,0.12)" },
+};
+
+/* ── STATE ── */
+let currentCat = "全部";
+let currentSkill = null;
+let carouselIdx = 0;
+let saved = false;
+let currentUser = JSON.parse(localStorage.getItem("sc_user") || "null");
+let users = JSON.parse(localStorage.getItem("sc_users") || "[]");
+
+/* ── INIT ── */
+function init() {
+  renderCatPills();
+  renderGrid();
+  updateUserCount();
+  updateHeaderUser();
+}
+
+/* ── CATEGORY PILLS ── */
+function renderCatPills() {
+  const el = document.getElementById("cat-pills");
+  el.innerHTML = CATEGORIES.map(c =>
+    `<button class="pill${c===currentCat?" active":""}" onclick="setCat('${c}')">${c}</button>`
+  ).join("");
+}
+function setCat(c) { currentCat = c; renderCatPills(); renderGrid(); }
+
+/* ── GRID ── */
+function renderGrid() {
+  const q = document.getElementById("search-input").value.toLowerCase();
+  const filtered = SKILLS.filter(s => {
+    const matchCat = currentCat === "全部" || s.category === currentCat;
+    const matchQ = !q || s.title.includes(q) || s.provider.includes(q) ||
+      s.tags.some(t => t.includes(q)) || s.description.includes(q);
+    return matchCat && matchQ;
+  });
+
+  const grid = document.getElementById("skill-grid");
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty">✦<br/>找不到符合的技能卡片</div>`;
+  } else {
+    grid.innerHTML = filtered.map((s, i) => buildCard(s, i)).join("");
+  }
+  document.getElementById("grid-count").textContent =
+    `顯示 ${filtered.length} / ${SKILLS.length} 個技能卡片`;
+}
+
+function buildCard(s, i) {
+  const m = CAT_META[s.category] || CAT_META["技術"];
+  return `
+  <div class="skill-card" style="animation-delay:${i*55}ms" onclick="openModal('${s.id}')">
+    <div class="card-thumb">
+      <img class="card-img" src="${s.images[0]}" alt="${s.title}" loading="lazy"/>
+      <div class="card-overlay"></div>
+      <span class="cat-badge" style="background:${m.bg};color:${m.color};border:1px solid ${m.color}33">${s.category}</span>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        ${avatarHTML(s.avatar, s.provider, 28)}
+        <span class="card-name">${s.provider}</span>
+      </div>
+      <div class="card-title">${s.title}</div>
+      <div class="card-desc">${s.description}</div>
+      <div class="card-footer">
+        <div class="card-tags">${s.tags.slice(0,2).map(t=>`<span class="tag-sm">${t}</span>`).join("")}</div>
+        <span class="card-price">${s.price.split(" ")[0]}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function avatarHTML(src, name, size) {
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.42)}px">
+    <img src="${src}" alt="${name}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"/>
+  </div>`;
+}
+
+/* ── MODAL ── */
+function openModal(id) {
+  currentSkill = SKILLS.find(s => s.id === id);
+  if (!currentSkill) return;
+  saved = false;
+  carouselIdx = 0;
+
+  const s = currentSkill;
+  const m = CAT_META[s.category] || CAT_META["技術"];
+
+  // Carousel
+  const carousel = document.getElementById("modal-carousel");
+  const existing = carousel.querySelectorAll("img");
+  existing.forEach(el => el.remove());
+  s.images.forEach((src, i) => {
+    const img = document.createElement("img");
+    img.src = src; img.alt = s.title;
+    if (i === 0) img.classList.add("active");
+    carousel.insertBefore(img, carousel.firstChild);
+  });
+
+  // Dots
+  const dots = document.getElementById("carousel-dots");
+  dots.innerHTML = s.images.map((_, i) =>
+    `<button class="dot${i===0?" active":""}" style="width:${i===0?20:6}px" onclick="setSlide(${i})"></button>`
+  ).join("");
+
+  // Content
+  document.getElementById("modal-avatar").innerHTML =
+    `<img src="${s.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display='none'"/>${s.provider[0]}`;
+  document.getElementById("modal-title").textContent = s.title;
+  document.getElementById("modal-sub").textContent = `${s.provider} · ${s.major}`;
+  document.getElementById("modal-desc").textContent = s.description;
+  document.getElementById("modal-about").textContent = s.about;
+  document.getElementById("modal-price").textContent = s.price;
+
+  const tagRow = document.getElementById("modal-tags");
+  tagRow.innerHTML = `<span class="tag-cat" style="background:${m.bg};color:${m.color}">${s.category}</span>` +
+    s.tags.map(t => `<span class="tag-normal">${t}</span>`).join("");
+
+  // Reset AI
+  document.getElementById("ai-result").style.display = "none";
+  document.getElementById("ai-btn").disabled = false;
+  document.getElementById("ai-btn").innerHTML = "✦ AI 優化文案";
+  document.getElementById("save-btn").className = "btn-save";
+  document.getElementById("save-btn").textContent = "收藏";
+
+  document.getElementById("skill-modal").style.display = "flex";
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  document.getElementById("skill-modal").style.display = "none";
+  document.body.style.overflow = "";
+}
+
+function setSlide(i) {
+  carouselIdx = i;
+  const imgs = document.querySelectorAll("#modal-carousel img");
+  imgs.forEach((img, idx) => img.classList.toggle("active", idx === i));
+  const dots = document.querySelectorAll(".dot");
+  dots.forEach((d, idx) => {
+    d.classList.toggle("active", idx === i);
+    d.style.width = idx === i ? "20px" : "6px";
+  });
+}
+
+function toggleSave() {
+  saved = !saved;
+  const btn = document.getElementById("save-btn");
+  btn.className = "btn-save" + (saved ? " saved" : "");
+  btn.textContent = saved ? "✓ 已收藏" : "收藏";
+}
+
+/* ── AI OPTIMIZE ── */
+async function runAI() {
+  if (!currentSkill) return;
+  const btn = document.getElementById("ai-btn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner">⟳</span> AI 優化中…`;
+  document.getElementById("ai-result").style.display = "none";
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514", max_tokens: 1000,
+        messages: [{ role: "user", content:
+          `你是頂尖品牌文案專家。請將以下技能卡片描述改寫為更專業、吸引人的中文行銷文案（100字以內）：\n\n技能：${currentSkill.title}\n描述：${currentSkill.description}\n\n要求：強力 hook 開頭、強調差異化價值、明確行動呼籲、台灣大學生語氣。`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || "").join("") || "無法生成，請稍後再試。";
+    document.getElementById("ai-result-text").textContent = text;
+    document.getElementById("ai-result").style.display = "block";
+  } catch {
+    document.getElementById("ai-result-text").textContent = "AI 服務暫時無法使用。";
+    document.getElementById("ai-result").style.display = "block";
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = "✦ AI 優化文案";
+}
+
+/* ── REGISTER ── */
+let regStep = 1;
+function openReg() { regStep = 1; showRegStep(1); document.getElementById("reg-modal").style.display = "flex"; document.body.style.overflow = "hidden"; }
+function closeReg() { document.getElementById("reg-modal").style.display = "none"; document.body.style.overflow = ""; }
+
+function showRegStep(n) {
+  regStep = n;
+  document.getElementById("reg-step1").style.display = n === 1 ? "block" : "none";
+  document.getElementById("reg-step2").style.display = n === 2 ? "block" : "none";
+  document.getElementById("reg-bar").style.width = n === 1 ? "50%" : "100%";
+  document.getElementById("reg-step-label").textContent = `步驟 ${n} / 2`;
+  document.getElementById("reg-title").textContent = n === 1 ? "建立你的帳號" : "完善個人資料";
+  document.getElementById("reg-sub").textContent = n === 1 ? "加入 SkillCard，展示你的才華" : "讓別人更快找到你";
+  clearErrs();
+}
+
+function clearErrs() {
+  ["name","email","school","major","year"].forEach(f => {
+    const err = document.getElementById("err-"+f);
+    if (err) err.textContent = "";
+    const inp = document.getElementById("r-"+f);
+    if (inp) inp.classList.remove("err");
+  });
+}
+
+function setErr(field, msg) {
+  document.getElementById("err-"+field).textContent = msg;
+  document.getElementById("r-"+field).classList.add("err");
+}
+
+function regNext() {
+  clearErrs();
+  let ok = true;
+  if (!document.getElementById("r-name").value.trim()) { setErr("name","請輸入姓名"); ok=false; }
+  if (!document.getElementById("r-email").value.includes("@")) { setErr("email","請輸入有效 Email"); ok=false; }
+  if (!document.getElementById("r-school").value.trim()) { setErr("school","請輸入學校"); ok=false; }
+  if (ok) showRegStep(2);
+}
+
+function regPrev() { showRegStep(1); }
+function regBack() { if (regStep === 2) showRegStep(1); else closeReg(); }
+
+function regSubmit() {
+  clearErrs();
+  let ok = true;
+  if (!document.getElementById("r-major").value.trim()) { setErr("major","請輸入系所"); ok=false; }
+  if (!document.getElementById("r-year").value) { setErr("year","請選擇年級"); ok=false; }
+  if (!ok) return;
+
+  const user = {
+    id: Date.now().toString(),
+    name: document.getElementById("r-name").value.trim(),
+    email: document.getElementById("r-email").value.trim(),
+    school: document.getElementById("r-school").value.trim(),
+    major: document.getElementById("r-major").value.trim(),
+    year: document.getElementById("r-year").value,
+    bio: document.getElementById("r-bio").value.trim(),
+    avatar: `https://i.pravatar.cc/80?u=${document.getElementById("r-email").value}`,
+    joinedAt: new Date().toISOString(),
+  };
+
+  users.push(user);
+  localStorage.setItem("sc_users", JSON.stringify(users));
+  currentUser = user;
+  localStorage.setItem("sc_user", JSON.stringify(user));
+
+  closeReg();
+  updateHeaderUser();
+  updateUserCount();
+  showProfile();
+}
+
+/* ── PROFILE ── */
+function showProfile() {
+  if (!currentUser) return;
+  const u = currentUser;
+  document.getElementById("profile-avatar").textContent = u.name[0];
+  document.getElementById("profile-name").textContent = u.name;
+  document.getElementById("profile-role").textContent = `${u.major} · ${u.year}`;
+  document.getElementById("profile-school").textContent = u.school;
+  document.getElementById("profile-bio").textContent = u.bio || "";
+  document.getElementById("profile-bio").style.display = u.bio ? "block" : "none";
+  document.getElementById("profile-email").textContent = u.email;
+  document.getElementById("profile-date").textContent = new Date(u.joinedAt).toLocaleDateString("zh-TW", {year:"numeric",month:"long",day:"numeric"});
+
+  document.getElementById("home-page").style.display = "none";
+  document.getElementById("profile-page").style.display = "block";
+  window.scrollTo(0, 0);
+}
+
+function showHome() {
+  document.getElementById("home-page").style.display = "block";
+  document.getElementById("profile-page").style.display = "none";
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem("sc_user");
+  updateHeaderUser();
+  showHome();
+}
+
+function updateHeaderUser() {
+  const el = document.getElementById("header-right");
+  if (currentUser) {
+    el.innerHTML = `<div class="user-pill" onclick="showProfile()">
+      ${avatarHTML(currentUser.avatar, currentUser.name, 26)}
+      <span style="font-size:13px;font-weight:600;color:var(--white)">${currentUser.name}</span>
+    </div>`;
+  } else {
+    el.innerHTML = `<button class="btn-primary" onclick="openReg()">加入平台</button>`;
+  }
+}
+
+function updateUserCount() {
+  document.getElementById("user-count").textContent = users.length;
+}
+
+/* ── ESC KEY ── */
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeModal(); closeReg(); }
+});
+
+init();
+</script>
+</body>
+</html>
